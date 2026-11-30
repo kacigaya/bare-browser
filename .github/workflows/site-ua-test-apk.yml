@@ -49,7 +49,8 @@ jobs:
           mkdir -p "$BUILD_ROOT"
           git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$BUILD_ROOT/depot_tools"
           export PATH="$BUILD_ROOT/depot_tools:$PATH"
-          export DEPOT_TOOLS_UPDATE=0
+          "$BUILD_ROOT/depot_tools/update_depot_tools"
+          python3 --version
           mkdir -p "$BUILD_ROOT/chromium/src"
           cd "$BUILD_ROOT/chromium"
           cat > .gclient <<'CLIENT'
