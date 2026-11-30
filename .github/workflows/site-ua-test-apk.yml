@@ -1,0 +1,91 @@
+name: Site user agent test APK
+
+on:
+  push:
+    branches: [ci/site-ua-apk]
+    paths: [.github/workflows/site-ua-test-apk.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ${{ vars.BARE_APK_RUNNER || 'ubuntu-22.04' }}
+    timeout-minutes: 360
+    env:
+      CHROMIUM_REVISION: 52bdd21723d5db0c9ab11716d38feac74828cf84
+      BUILD_ROOT: ${{ runner.temp }}/bare-site-ua
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Check runner resources
+        shell: bash
+        run: |
+          df -h "$RUNNER_TEMP"
+          free -h
+          if [[ "$(uname -m)" != x86_64 ]]; then
+            echo "::error::This Chromium build needs an x64 Linux runner."
+            exit 1
+          fi
+          availableBytes=$(df -B1 --output=avail "$RUNNER_TEMP" | tail -1)
+          if (( availableBytes < 100000000000 )); then
+            echo "::error::Chromium needs about 100 GB of free build disk. This runner has $availableBytes bytes available. Configure BARE_APK_RUNNER with a runner that has more disk."
+            exit 1
+          fi
+
+      - name: Check out Bare
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build the arm64 test APK
+        shell: bash
+        run: |
+          git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$BUILD_ROOT/depot_tools"
+          export PATH="$BUILD_ROOT/depot_tools:$PATH"
+          export DEPOT_TOOLS_UPDATE=0
+          mkdir -p "$BUILD_ROOT/chromium/src"
+          cd "$BUILD_ROOT/chromium"
+          cat > .gclient <<'CLIENT'
+          solutions = [{
+              "name": "src",
+              "url": "https://chromium.googlesource.com/chromium/src.git",
+              "managed": False,
+              "custom_vars": {"checkout_pgo_profiles": True},
+          }]
+          target_os = ["android"]
+          CLIENT
+          cd src
+          git init -q
+          git remote add origin https://chromium.googlesource.com/chromium/src.git
+          git -c http.version=HTTP/1.1 fetch --depth=1 origin "$CHROMIUM_REVISION"
+          git checkout --detach FETCH_HEAD
+          gclient sync --no-history --nohooks -j 6
+          ./build/install-build-deps.sh --android --no-prompt
+          gclient runhooks
+          git apply --index "$GITHUB_WORKSPACE"/patches/*.patch
+          cp "$GITHUB_WORKSPACE/third_party/ublock_origin/uBlockOrigin-1.75.0.crx" \
+            chrome/browser/resources/bare/ublock_origin.crx
+          mkdir -p out/BareUaTest
+          awk '/^```gn$/{capture=1; next} capture && /^```$/{exit} capture' \
+            "$GITHUB_WORKSPACE/docs/build-from-source.md" | \
+            sed -E '/^android_override_version_(code|name)/d; s/"org.barebrowser"/"org.barebrowser.uatest"/' \
+            > out/BareUaTest/args.gn
+          "$GITHUB_WORKSPACE/tools/version.py" gn arm64 >> out/BareUaTest/args.gn
+          echo 'use_thin_lto = false' >> out/BareUaTest/args.gn
+          gn gen out/BareUaTest
+          jobs=$(nproc)
+          if (( jobs > 6 )); then jobs=$(( jobs - 2 )); fi
+          autoninja -C out/BareUaTest -j "$jobs" chrome_public_apk
+          mkdir -p "$RUNNER_TEMP/bare-apk"
+          cp out/BareUaTest/apks/ChromePublic.apk "$RUNNER_TEMP/bare-apk/Bare-UA-Test-arm64.apk"
+          cd "$RUNNER_TEMP/bare-apk"
+          sha256sum Bare-UA-Test-arm64.apk > SHA256SUMS
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bare-site-ua-test-arm64
+          path: ${{ runner.temp }}/bare-apk/
+          if-no-files-found: error
+          retention-days: 7
