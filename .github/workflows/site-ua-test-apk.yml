@@ -15,7 +15,6 @@ jobs:
     timeout-minutes: 360
     env:
       CHROMIUM_REVISION: 52bdd21723d5db0c9ab11716d38feac74828cf84
-      BUILD_ROOT: ${{ runner.temp }}/bare-site-ua
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Check runner resources
@@ -41,6 +40,8 @@ jobs:
       - name: Build the arm64 test APK
         shell: bash
         run: |
+          BUILD_ROOT="$RUNNER_TEMP/bare-site-ua"
+          mkdir -p "$BUILD_ROOT"
           git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$BUILD_ROOT/depot_tools"
           export PATH="$BUILD_ROOT/depot_tools:$PATH"
           export DEPOT_TOOLS_UPDATE=0
