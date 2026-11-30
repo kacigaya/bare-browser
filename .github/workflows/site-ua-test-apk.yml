@@ -20,6 +20,11 @@ jobs:
       - name: Check runner resources
         shell: bash
         run: |
+          availableBytes=$(df -B1 --output=avail "$RUNNER_TEMP" | tail -1)
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]] && (( availableBytes < 100000000000 )); then
+            # Chromium fetches its own Android SDK. The build does not use .NET or Haskell.
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          fi
           df -h "$RUNNER_TEMP"
           free -h
           if [[ "$(uname -m)" != x86_64 ]]; then
