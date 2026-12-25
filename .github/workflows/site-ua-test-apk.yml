@@ -8,50 +8,20 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: site-ua-test-apk
   cancel-in-progress: true
 
 env:
-  BARE_COMMIT: 40a0b62e38b485e50dcc1c716f8eac5e97357d14
+  BARE_COMMIT: b8bbf301350afcdc70b2107d5900c16c697ac357
   CHROMIUM_REVISION: 320e043c27115e490236803d38a3bac84239eff5
   DEBIAN_FRONTEND: noninteractive
   SHARDS: 15
 
 jobs:
-  compile:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 355
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.BARE_COMMIT }}
-          path: bare
-          persist-credentials: false
-      - name: Set up Chromium
-        run: .github/site-ua-build.sh setup
-      - name: Compile this part
-        run: .github/site-ua-build.sh shard ${{ matrix.shard }}
-      - name: Upload the compiler cache
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: ccache-${{ matrix.shard }}
-          path: ${{ runner.temp }}/ccache-${{ matrix.shard }}.tar
-          compression-level: 0
-          retention-days: 2
-
   apk:
-    needs: compile
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
     timeout-minutes: 358
     steps:
@@ -70,6 +40,8 @@ jobs:
           pattern: ccache-*
           path: ${{ runner.temp }}/caches
           merge-multiple: true
+          run-id: 51673203965
+          github-token: ${{ github.token }}
       - name: Build the APK
         run: .github/site-ua-build.sh link
       - uses: actions/upload-artifact@v4
