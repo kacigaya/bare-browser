@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BARE_COMMIT: de177b9b85bada88cf797dd09f09ec2d97ae3e2f
+  BARE_COMMIT: 21eca06f6d40a81eabf5970883318ff13d9a2105
   CHROMIUM_REVISION: 320e043c27115e490236803d38a3bac84239eff5
   DEBIAN_FRONTEND: noninteractive
   SHARDS: 15
