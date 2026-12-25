@@ -108,7 +108,7 @@ link() {
   ccache -z
   cd "$src"
   status=0
-  build 310m chrome_public_apk || status=$?
+  build 310m -k 0 chrome_public_apk || status=$?
   ccache -s
   df -h "$RUNNER_TEMP"
   [ "$status" = 0 ] || exit "$status"
