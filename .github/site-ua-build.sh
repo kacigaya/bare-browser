@@ -139,10 +139,11 @@ test("bare_user_agent_unittests") {
     "//testing/gtest",
     "//third_party/blink/public/common",
     "//third_party/re2",
+    "//ui/base",
   ]
 }
 GN
-  echo 'root_extra_deps = [ "//bare_tests" ]' >> "$out/args.gn"
+  echo 'root_extra_deps = [ "//bare_tests:bare_user_agent_unittests" ]' >> "$out/args.gn"
   cd "$src"
   gn gen "$out"
   for archive in "$RUNNER_TEMP"/caches/*.tar; do
