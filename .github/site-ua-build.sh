@@ -118,4 +118,44 @@ link() {
   sha256sum Bare-UA-Test-arm64.apk | tee SHA256SUMS
 }
 
+tests() {
+  mkdir -p "$src/bare_tests"
+  cat > "$src/bare_tests/BUILD.gn" <<'GN'
+import("//testing/test.gni")
+
+test("bare_user_agent_unittests") {
+  sources = [ "//components/embedder_support/user_agent_utils_unittest.cc" ]
+  deps = [
+    "//base",
+    "//base/test:run_all_unittests",
+    "//base/test:test_support",
+    "//build:branding_buildflags",
+    "//components/embedder_support",
+    "//components/embedder_support:user_agent",
+    "//components/version_info",
+    "//content/public/common",
+    "//net",
+    "//testing/gmock",
+    "//testing/gtest",
+    "//third_party/blink/public/common",
+    "//third_party/re2",
+  ]
+}
+GN
+  echo 'root_extra_deps = [ "//bare_tests" ]' >> "$out/args.gn"
+  cd "$src"
+  gn gen "$out"
+  for archive in "$RUNNER_TEMP"/caches/*.tar; do
+    tar -C "$CCACHE_DIR" -xf "$archive"
+    rm "$archive"
+  done
+  status=0
+  build 300m -k 0 bare_user_agent_unittests bare_backup_unittests || status=$?
+  mkdir -p "$RUNNER_TEMP/bare-tests"
+  find "$out" -name '*unittests*.apk' -size +100k -exec cp {} "$RUNNER_TEMP/bare-tests/" \;
+  cp "$out"/bin/run_bare_* "$RUNNER_TEMP/bare-tests/" || true
+  ls -la "$RUNNER_TEMP/bare-tests"
+  exit "$status"
+}
+
 "$@"

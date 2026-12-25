@@ -21,7 +21,7 @@ env:
   SHARDS: 15
 
 jobs:
-  apk:
+  tests:
     runs-on: ubuntu-22.04
     timeout-minutes: 358
     steps:
@@ -42,11 +42,11 @@ jobs:
           merge-multiple: true
           run-id: 51673203965
           github-token: ${{ github.token }}
-      - name: Build the APK
-        run: .github/site-ua-build.sh link
+      - name: Build the unit tests
+        run: .github/site-ua-build.sh tests
       - uses: actions/upload-artifact@v4
         with:
-          name: bare-site-ua-test-arm64
-          path: ${{ runner.temp }}/bare-apk/
+          name: bare-unit-tests
+          path: ${{ runner.temp }}/bare-tests/
           if-no-files-found: error
           retention-days: 7
