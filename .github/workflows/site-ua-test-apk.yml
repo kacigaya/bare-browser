@@ -11,11 +11,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: site-ua-test-apk
+  group: site-ua-test-apk-${{ github.sha }}
   cancel-in-progress: true
 
 env:
-  BARE_COMMIT: de748c89dfb167997c6361537ee386a835e9be13
+  BARE_COMMIT: ebbc2e9db9e8026bf2a3af6cbe4b25cecac7ac29
   CHROMIUM_REVISION: 320e043c27115e490236803d38a3bac84239eff5
   DEBIAN_FRONTEND: noninteractive
   SHARDS: 15
